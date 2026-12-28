@@ -16,6 +16,7 @@ dirs.workspace = true
 finn-gateway.workspace = true
 finn-kernel.workspace = true
 finn-permissions.workspace = true
+finn-scanner.workspace = true
 finn-system.workspace = true
 rfd.workspace = true
 tokio.workspace = true

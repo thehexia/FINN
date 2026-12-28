@@ -2,12 +2,19 @@
 
 mod dialog;
 
-use std::{env, net::Ipv4Addr, path::PathBuf, sync::Arc, thread};
+use std::{
+    env,
+    net::Ipv4Addr,
+    path::{Path, PathBuf},
+    sync::Arc,
+    thread,
+};
 
 use anyhow::Context;
 use finn_gateway::Dispatcher;
 use finn_kernel::Module;
 use finn_permissions::Permissions;
+use finn_scanner::ScannerModule;
 use finn_system::SystemModule;
 use tracing_subscriber::EnvFilter;
 
@@ -50,7 +57,10 @@ async fn run_server(prompter: dialog::DialogPrompter) -> anyhow::Result<()> {
     let permissions = Permissions::load(permissions_path()?, Arc::new(prompter))?;
 
     // Register new modules here.
-    let modules: Vec<Arc<dyn Module>> = vec![Arc::new(SystemModule)];
+    let modules: Vec<Arc<dyn Module>> = vec![
+        Arc::new(SystemModule),
+        Arc::new(ScannerModule::new(helper_dir())),
+    ];
 
     let app = finn_gateway::router(Dispatcher::new(modules, Arc::new(permissions)));
 
@@ -82,4 +92,16 @@ fn permissions_path() -> anyhow::Result<PathBuf> {
             .join("FINN"),
     };
     Ok(dir.join("permissions.json"))
+}
+
+/// The scanner helpers live next to the FINN executable. Without that
+/// directory FINN still starts, and the scanner reports its helper as missing.
+fn helper_dir() -> PathBuf {
+    let dir = env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf));
+    dir.unwrap_or_else(|| {
+        tracing::warn!("could not find the FINN executable's directory; scanning is unavailable");
+        PathBuf::new()
+    })
 }

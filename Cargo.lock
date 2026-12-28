@@ -372,6 +372,7 @@ dependencies = [
  "finn-gateway",
  "finn-kernel",
  "finn-permissions",
+ "finn-scanner",
  "finn-system",
  "futures-util",
  "rfd",
@@ -434,12 +435,15 @@ dependencies = [
 name = "finn-scanner"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "base64",
  "finn-kernel",
  "finn-twain-sys",
  "png",
  "serde",
  "serde_json",
+ "tempfile",
+ "tokio",
  "tracing",
  "tracing-subscriber",
 ]

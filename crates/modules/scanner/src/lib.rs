@@ -3,9 +3,11 @@
 //! TWAIN drivers are third-party code that can crash or hang, so FINN never
 //! loads them. The `finn-scanner-helper` binary does, one request per process:
 //! it reads a [`Request`] on stdin and writes one [`Response`] line to stdout
-//! (see [`wire`]). Logs go to stderr.
+//! (see [`wire`]). Logs go to stderr. [`ScannerModule`] is FINN's side: it
+//! runs the helpers and answers `scanner.list` and `scanner.scan`.
 
 mod convert;
+mod module;
 #[cfg(any(windows, target_os = "macos"))]
 mod real;
 #[cfg_attr(
@@ -15,6 +17,7 @@ mod real;
 mod session;
 pub mod wire;
 
+pub use module::ScannerModule;
 pub use wire::{ErrorCode, Request, Response, ScannedImage};
 
 /// Carries out `request` with the installed TWAIN. This loads drivers, so
