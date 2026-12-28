@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>FINN browser example</title>
+  <h1>FINN browser example</h1>
+  <button data-method="system.ping">system.ping</button>
+  <button data-method="system.info">system.info</button>
+  <pre id="log"></pre>
+  <script>
+    const log = (line) => (document.querySelector("#log").textContent += line + "\n");
+    const socket = new WebSocket("ws://127.0.0.1:7346/ws");
+    let nextId = 1;
+
+    socket.onopen = () => log("connected");
+    socket.onclose = () => log("disconnected (is FINN running?)");
+    socket.onmessage = (event) => log("< " + event.data);
+
+    for (const button of document.querySelectorAll("button")) {
+      button.onclick = () => {
+        const message = JSON.stringify({ id: nextId++, method: button.dataset.method });
+        log("> " + message);
+        socket.send(message);
+      };
+    }
+  </script>
+</html>
