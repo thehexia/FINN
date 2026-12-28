@@ -21,10 +21,10 @@ use crate::{
 /// end or reset any pending transfer first, or the source may refuse to close.
 #[derive(Debug)]
 pub struct Source<'dsm> {
-    dsm: &'dsm mut Dsm,
+    pub(crate) dsm: &'dsm mut Dsm,
     /// Boxed so its address stays the same while the source is open.
     identity: Box<Identity>,
-    enabled: bool,
+    pub(crate) enabled: bool,
 }
 
 impl<'dsm> Source<'dsm> {
@@ -101,8 +101,8 @@ impl<'dsm> Source<'dsm> {
     }
 
     /// Enables the source with its own window shown (`DAT_USERINTERFACE`/
-    /// `MSG_ENABLEDS`, `ShowUI` true), so the user controls the scan. There
-    /// is no way to enable it without its window.
+    /// `MSG_ENABLEDS`, `ShowUI` true), so the user controls the scan. Only
+    /// debug builds can enable it without its window.
     ///
     /// # Errors
     /// If the source cannot be enabled.
@@ -276,7 +276,7 @@ impl<'dsm> Source<'dsm> {
         Ok(data.count)
     }
 
-    fn user_interface(&self) -> UserInterface {
+    pub(crate) fn user_interface(&self) -> UserInterface {
         UserInterface {
             show_ui: 1,
             modal_ui: 1,
@@ -288,7 +288,13 @@ impl<'dsm> Source<'dsm> {
     ///
     /// # Safety
     /// As for [`Manager::call`](crate::dsm::Manager::call).
-    unsafe fn call(&mut self, group: u32, data_type: u16, message: u16, data: MemRef) -> u16 {
+    pub(crate) unsafe fn call(
+        &mut self,
+        group: u32,
+        data_type: u16,
+        message: u16,
+        data: MemRef,
+    ) -> u16 {
         let identity = ptr::from_mut(&mut *self.identity);
         // SAFETY: `identity` is this open source; the caller vouches for `data`.
         unsafe {
@@ -299,7 +305,7 @@ impl<'dsm> Source<'dsm> {
     }
 
     /// `code` if it is one of `accepted`, or the source's error.
-    fn check(&mut self, code: u16, accepted: &[u16]) -> Result<u16, Error> {
+    pub(crate) fn check(&mut self, code: u16, accepted: &[u16]) -> Result<u16, Error> {
         if accepted.contains(&code) {
             Ok(code)
         } else {
@@ -337,7 +343,7 @@ impl Drop for Source<'_> {
     }
 }
 
-fn ptr_to<T>(data: &mut T) -> MemRef {
+pub(crate) fn ptr_to<T>(data: &mut T) -> MemRef {
     ptr::from_mut(data).cast()
 }
 

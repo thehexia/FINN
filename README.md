@@ -152,6 +152,13 @@ rustup toolchain install 1.88.0 --profile minimal -c clippy -c rustfmt \
 Homebrew does not put `rustup` on `PATH`; the script finds it anyway, but to run the install
 command use `$(brew --prefix rustup)/bin/rustup`.
 
+## Checking that scanning works
+
+`./scripts/check-scan.sh` (macOS) lists and scans with the real app, helper and TWAIN, using
+FINN's virtual TWAIN driver, which must be installed. Nobody has to click: the test approves
+its own made-up site, and `FINN_SCAN_HIDE_WINDOW=1` hides the driver's window. That setting
+exists only in debug builds. No real scanner is used.
+
 ## Software factory
 
 The factory takes a written proposal and loops over building, checking and reviewing until it is

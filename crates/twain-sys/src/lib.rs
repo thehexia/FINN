@@ -32,6 +32,8 @@ pub mod consts;
 mod container;
 #[cfg(any(windows, target_os = "macos"))]
 mod dsm;
+#[cfg(all(debug_assertions, any(windows, target_os = "macos")))]
+mod headless;
 #[cfg(any(windows, target_os = "macos"))]
 mod platform;
 #[cfg(any(windows, target_os = "macos"))]

@@ -69,6 +69,12 @@ impl Source for finn_twain_sys::Source<'_> {
     }
 
     fn enable_with_ui(&mut self) -> Result<(), Error> {
+        // The unattended scan check cannot click the window. Release builds
+        // always show it.
+        #[cfg(debug_assertions)]
+        if hide_window(std::env::var_os("FINN_SCAN_HIDE_WINDOW").as_deref()) {
+            return Self::enable_without_ui(self);
+        }
         Self::enable_with_ui(self)
     }
 
@@ -103,5 +109,26 @@ impl Source for finn_twain_sys::Source<'_> {
     fn close(self) {
         // Dropping the source closes it.
         drop(self);
+    }
+}
+
+/// Only exactly `1` hides the source's window.
+#[cfg(debug_assertions)]
+fn hide_window(setting: Option<&std::ffi::OsStr>) -> bool {
+    setting.is_some_and(|value| value == "1")
+}
+
+#[cfg(all(test, debug_assertions))]
+mod tests {
+    use std::ffi::OsStr;
+
+    use super::hide_window;
+
+    #[test]
+    fn the_window_is_hidden_only_when_asked_for() {
+        assert!(hide_window(Some(OsStr::new("1"))));
+        for setting in [None, Some(""), Some("0"), Some("true")] {
+            assert!(!hide_window(setting.map(OsStr::new)));
+        }
     }
 }
