@@ -30,7 +30,7 @@ crates/
   app/                  binary: wires modules together, shows dialogs
   kernel/               shared contracts: Module, Authorizer, Origin
   lint/                 architecture checks run on every build
-  twain-sys/            (planned) TWAIN bindings, the only place `unsafe` is allowed
+  twain-sys/            TWAIN bindings, the only crate where `unsafe` is allowed
   modules/
     gateway/            WebSocket server, protocol and routing
     permissions/        consent decisions and their storage
@@ -39,6 +39,15 @@ crates/
 
 Modules depend on `kernel` and never on each other. They meet only in
 `crates/app/src/main.rs`.
+
+`twain-sys` wraps the TWAIN calls a scan needs behind a safe interface and decides
+nothing itself. It loads the TWAIN manager at run time (`TWAINDSM.dll`, or
+`twain_32.dll` on 32-bit Windows; Apple's `TWAIN.framework` on macOS), so nothing links
+against TWAIN at build time; on Linux every call returns an "unsupported" error. Only
+the `scanner` module may depend on it, and loading drivers must happen in a helper
+process. Its tests check the struct layouts against twain.h (Windows) and Apple's
+`TWAIN.h` (macOS) at compile time, so `./scripts/check-windows.sh` verifies the Windows
+layouts too; they never load TWAIN or a driver.
 
 ## Lint rules
 
