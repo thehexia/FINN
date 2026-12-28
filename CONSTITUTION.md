@@ -57,7 +57,7 @@ Any website can try to reach FINN, so treat all of its input as hostile.
 - Every call from a website MUST be authorized before module code runs.
 - Consent MUST come from the user. Anything unclear (closed dialog, error,
   timeout) is a denial, and allowing MUST NOT be the default button.
-  Known gap: the dialog on Windows and Linux does not yet default to "No".
+  Known gap: the dialog on Linux does not yet default to "No".
 - A new module MUST describe its capability in plain words that tell the user
   what a site will be able to do.
 - A capability SHOULD be narrow. Something noticeably more dangerous than what a

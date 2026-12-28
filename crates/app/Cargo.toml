@@ -16,14 +16,25 @@ dirs.workspace = true
 finn-gateway.workspace = true
 finn-kernel.workspace = true
 finn-permissions.workspace = true
+finn-scanner.workspace = true
 finn-system.workspace = true
 rfd.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
+# Custom button labels in the consent dialog need the Common Controls v6
+# TaskDialog on Windows.
+[target.'cfg(windows)'.dependencies]
+rfd = { workspace = true, features = ["common-controls-v6"] }
+
+[build-dependencies]
+embed-manifest.workspace = true
+
 [dev-dependencies]
+base64.workspace = true
 futures-util.workspace = true
+png.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["io-util", "process", "time"] }

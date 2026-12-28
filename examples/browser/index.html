@@ -5,22 +5,81 @@
   <h1>FINN browser example</h1>
   <button data-method="system.ping">system.ping</button>
   <button data-method="system.info">system.info</button>
+  <h2>Scanner</h2>
+  <button id="list">scanner.list</button>
+  <select id="sources"><option value="">(list sources first)</option></select>
+  <button id="scan">scanner.scan</button>
+  <p id="scan-status"></p>
+  <img id="scan-image" alt="" style="max-width: 100%; border: 1px solid #ccc" hidden />
   <pre id="log"></pre>
   <script>
     const log = (line) => (document.querySelector("#log").textContent += line + "\n");
     const socket = new WebSocket("ws://127.0.0.1:7346/ws");
+    const pending = new Map();
     let nextId = 1;
 
     socket.onopen = () => log("connected");
     socket.onclose = () => log("disconnected (is FINN running?)");
-    socket.onmessage = (event) => log("< " + event.data);
+    socket.onmessage = (event) => {
+      const reply = JSON.parse(event.data);
+      // Scanned images are large, so the log shows their size, not their data.
+      const shown = reply.result && reply.result.png
+        ? { ...reply, result: { ...reply.result, png: `<${reply.result.png.length} base64 chars>` } }
+        : reply;
+      log("< " + JSON.stringify(shown));
+      const handler = pending.get(reply.id);
+      pending.delete(reply.id);
+      if (handler) handler(reply);
+    };
 
-    for (const button of document.querySelectorAll("button")) {
-      button.onclick = () => {
-        const message = JSON.stringify({ id: nextId++, method: button.dataset.method });
-        log("> " + message);
-        socket.send(message);
-      };
+    const call = (method, params, handler) => {
+      const message = JSON.stringify({ id: nextId, method, params });
+      if (handler) pending.set(nextId, handler);
+      nextId++;
+      log("> " + message);
+      socket.send(message);
+    };
+
+    for (const button of document.querySelectorAll("button[data-method]")) {
+      button.onclick = () => call(button.dataset.method, null);
     }
+
+    const sources = document.querySelector("#sources");
+    const status = document.querySelector("#scan-status");
+    const image = document.querySelector("#scan-image");
+
+    document.querySelector("#list").onclick = () =>
+      call("scanner.list", null, (reply) => {
+        sources.replaceChildren();
+        if (reply.error) {
+          sources.append(new Option("(error: " + reply.error.message + ")", ""));
+          return;
+        }
+        if (reply.result.length === 0) {
+          sources.append(new Option("(no scanners found)", ""));
+          return;
+        }
+        for (const source of reply.result) {
+          sources.append(new Option(`${source.name} (${source.bits}-bit)`, source.id));
+        }
+      });
+
+    document.querySelector("#scan").onclick = () => {
+      if (!sources.value) {
+        status.textContent = "Pick a source from scanner.list first.";
+        return;
+      }
+      status.textContent = "Scanning: finish or cancel in the scanner's window.";
+      call("scanner.scan", { source: sources.value }, (reply) => {
+        if (reply.error) {
+          status.textContent = "Scan failed: " + reply.error.message;
+          return;
+        }
+        const { png, width, height } = reply.result;
+        status.textContent = `Scanned ${width} × ${height} pixels.`;
+        image.src = "data:image/png;base64," + png;
+        image.hidden = false;
+      });
+    };
   </script>
 </html>

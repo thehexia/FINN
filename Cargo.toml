@@ -1,6 +1,12 @@
 [workspace]
 resolver = "3"
-members = ["crates/app", "crates/kernel", "crates/lint", "crates/modules/*"]
+members = [
+    "crates/app",
+    "crates/kernel",
+    "crates/lint",
+    "crates/twain-sys",
+    "crates/modules/*",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,13 +19,19 @@ finn-lint = { path = "crates/lint" }
 finn-kernel = { path = "crates/kernel" }
 finn-gateway = { path = "crates/modules/gateway" }
 finn-permissions = { path = "crates/modules/permissions" }
+finn-scanner = { path = "crates/modules/scanner" }
 finn-system = { path = "crates/modules/system" }
+finn-twain-sys = { path = "crates/twain-sys" }
 
 anyhow = "1"
 async-trait = "0.1"
 axum = { version = "0.8", features = ["ws"] }
+base64 = "0.22"
 dirs = "6"
+embed-manifest = "1.5"
 futures-util = "0.3"
+libloading = "0.8"
+png = "0.18"
 rfd = "0.17"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -31,6 +43,7 @@ toml = "0.9"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 url = "2"
+windows-sys = "0.61"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
