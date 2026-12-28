@@ -6,6 +6,9 @@
 //! (see [`wire`]). Logs go to stderr. [`ScannerModule`] is FINN's side: it
 //! runs the helpers and answers `scanner.list` and `scanner.scan`.
 
+// Only `session` uses `convert`. It needs no `expect(dead_code)` of its own:
+// rustc counts what an item under `expect(dead_code)` uses as live, so the
+// attribute on `session` covers it, and another one here would be unfulfilled.
 mod convert;
 mod module;
 #[cfg(any(windows, target_os = "macos"))]
