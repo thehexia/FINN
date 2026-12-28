@@ -63,9 +63,11 @@ was right not to accept an unproven safety claim. The loop needs a cheaper way t
 A check was then written by hand that lists and scans through the running app, against a
 virtual scanner driver, unattended. Its first run failed: the driver could not be opened.
 The fault was in the virtual driver (ported by hand for this check), not in the factory's
-code, and whether the factory's scanning code works end to end is **still unknown**. The
-point is narrower: a check that runs the product exposes failures that compiling, faked
-tests and code reading cannot. This one has not passed yet.
+code. With the driver fixed, the check passed: the factory's scanning code works against the
+virtual driver. Scanning from real hardware, and on Windows or Linux, is **still unverified**.
+
+The narrower point stands: a check that runs the product exposes failures that compiling,
+faked tests and code reading cannot, and such a check could be built for this feature.
 
 ## Why it does not feel persistent
 
