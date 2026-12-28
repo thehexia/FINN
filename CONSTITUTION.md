@@ -12,7 +12,8 @@ FINN is one binary made of isolated modules.
 
 - A module MUST be its own crate under `crates/modules/`.
 - A module MUST NOT depend on another module, including in dev-dependencies.
-  Among workspace crates it may depend only on `finn-kernel`.
+  Among workspace crates it may depend only on `finn-kernel`. The one exception:
+  the `scanner` module may also depend on `finn-twain-sys`.
 - When one module needs something from another, it MUST ask through a trait:
   define the trait in the kernel (or in the consuming module, if only the app
   implements it) and connect the two in `crates/app`.
@@ -34,7 +35,20 @@ FINN is one binary made of isolated modules.
 - It also holds platform adapters, such as dialogs. It MUST NOT hold feature
   logic or make permission decisions.
 
-## 4. Security
+## 4. Native code
+
+`unsafe` is confined to one crate, `crates/twain-sys` (`finn-twain-sys`).
+
+- It holds the bindings to TWAIN and offers a safe interface. It MUST NOT hold
+  feature logic or depend on another workspace crate.
+- Only the `scanner` module may depend on it.
+- Every `unsafe` block MUST have a `// SAFETY:` comment saying why it is sound.
+- Its lints MUST match the workspace lints except `unsafe_code`.
+- Third-party drivers can crash or hang, so they MUST be loaded in a separate
+  helper process, never in the FINN app itself. The helper is a binary of the
+  `scanner` module.
+
+## 5. Security
 
 Any website can try to reach FINN, so treat all of its input as hostile.
 
@@ -50,9 +64,10 @@ Any website can try to reach FINN, so treat all of its input as hostile.
   module already does belongs in a new module, so it is consented to separately.
 - Error messages sent to websites MUST NOT reveal paths or other private details.
 
-## 5. Code
+## 6. Code
 
-- `unsafe` is forbidden. Every crate MUST inherit the workspace lints.
+- `unsafe` is forbidden outside `crates/twain-sys` (section 4). Every other
+  crate MUST inherit the workspace lints.
 - Dependency versions MUST be declared in `[workspace.dependencies]`.
 - The code MUST build with the `rust-version` in `Cargo.toml`.
 - Input from outside the process MUST NOT be able to cause a panic.
@@ -62,7 +77,7 @@ Any website can try to reach FINN, so treat all of its input as hostile.
 - Prefer the simplest code that works. Do not add abstractions or options for
   needs that do not exist yet.
 
-## 6. Testing
+## 7. Testing
 
 Tests MUST form a pyramid: mostly unit tests, fewer integration tests, fewest
 end-to-end tests.
@@ -85,8 +100,9 @@ end-to-end tests.
 - Module tests MUST replace other modules with fakes of the kernel traits.
 - Tests MUST NOT open real dialogs or touch the user's data directory.
   Temporary directories and loopback sockets are fine.
+- Tests MUST NOT drive real hardware or load installed drivers. Use a fake.
 
-## 7. Definition of done
+## 8. Definition of done
 
 All of these MUST pass:
 
@@ -94,6 +110,7 @@ All of these MUST pass:
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
+./scripts/check-windows.sh
 ```
 
 `README.md` MUST be updated when behavior, the protocol or the layout changes.

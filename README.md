@@ -30,6 +30,7 @@ crates/
   app/                  binary: wires modules together, shows dialogs
   kernel/               shared contracts: Module, Authorizer, Origin
   lint/                 architecture checks run on every build
+  twain-sys/            (planned) TWAIN bindings, the only place `unsafe` is allowed
   modules/
     gateway/            WebSocket server, protocol and routing
     permissions/        consent decisions and their storage
@@ -60,6 +61,20 @@ components must be installed. Test code is only linted by
 1. Copy `crates/modules/system`, rename the package, and implement `Module`.
 2. Add it to `[workspace.dependencies]` and to `crates/app/Cargo.toml`.
 3. Register it in `crates/app/src/main.rs`.
+
+## Checking the Windows builds
+
+`./scripts/check-windows.sh` lints the 32-bit and 64-bit Windows builds from any OS. It
+compiles nothing runnable. It needs rustup:
+
+```sh
+brew install rustup   # macOS; see https://rustup.rs elsewhere
+rustup toolchain install 1.88.0 --profile minimal -c clippy -c rustfmt \
+  -t x86_64-pc-windows-msvc -t i686-pc-windows-msvc
+```
+
+Homebrew does not put `rustup` on `PATH`; the script finds it anyway, but to run the install
+command use `$(brew --prefix rustup)/bin/rustup`.
 
 ## Software factory
 

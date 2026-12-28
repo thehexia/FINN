@@ -19,18 +19,17 @@ pub fn check(root: &Path) -> io::Result<Vec<String>> {
 
     for dir in subdirectories(&crates)? {
         let name = file_name(&dir);
-        if !["app", "kernel", "lint", "modules"].contains(&name.as_str()) {
+        if !["app", "kernel", "lint", "modules", "twain-sys"].contains(&name.as_str()) {
             violations.push(format!(
                 "crates/{name}: new crates belong in crates/modules/"
             ));
         }
     }
 
-    let mut members = vec![
-        crates.join("app"),
-        crates.join("kernel"),
-        crates.join("lint"),
-    ];
+    let mut members: Vec<PathBuf> = ["app", "kernel", "lint", "twain-sys"]
+        .into_iter()
+        .map(|name| crates.join(name))
+        .collect();
     members.extend(subdirectories(&crates.join("modules"))?);
 
     for dir in members
@@ -160,6 +159,29 @@ mod tests {
                 "loopback",
             );
         }
+    }
+
+    #[test]
+    fn only_the_scanner_may_use_the_native_crate() {
+        let text = module("[dependencies]\nfinn-twain-sys.workspace = true\n");
+        assert!(violations(&[("crates/modules/scanner/Cargo.toml", &text)]).is_empty());
+        assert_one(&[("crates/modules/a/Cargo.toml", &text)], "finn-twain-sys");
+        assert_one(&[("crates/app/Cargo.toml", &text)], "finn-twain-sys");
+    }
+
+    #[test]
+    fn the_native_crate_may_only_relax_the_unsafe_ban() {
+        let workspace = "[workspace.lints.rust]\nunsafe_code = \"forbid\"\nunused = \"deny\"\n";
+        let package = "[package]\nname = \"finn-twain-sys\"\n";
+        let copied = format!("{package}[lints.rust]\nunused = \"deny\"\n");
+        let files = |manifest| {
+            violations(&[
+                ("Cargo.toml", workspace),
+                ("crates/twain-sys/Cargo.toml", manifest),
+            ])
+        };
+        assert!(files(&copied).is_empty());
+        assert_eq!(files(package).len(), 1);
     }
 
     #[test]

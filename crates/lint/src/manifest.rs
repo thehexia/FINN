@@ -2,6 +2,10 @@ use std::{fs, io, path::Path};
 
 use toml::{Table, Value};
 
+/// The one crate allowed to contain `unsafe`, and the one module that may use it.
+const NATIVE: &str = "twain-sys";
+const NATIVE_USER: &str = "scanner";
+
 /// Crates that show UI or talk to the desktop, which only the app may use.
 const APP_ONLY: &[&str] = &["rfd"];
 const CATCH_ALL: &[&str] = &["common", "utils", "util", "shared", "helpers", "misc"];
@@ -25,11 +29,16 @@ pub(crate) fn check(root: &Path, dir: &Path, violations: &mut Vec<String>) -> io
         ));
     }
 
-    let inherits = manifest
+    if crate_name == NATIVE {
+        if manifest.get("lints").and_then(Value::as_table) != Some(&native_lints(root)?) {
+            report("lints must copy the workspace lints, without `unsafe_code`".to_owned());
+        }
+    } else if manifest
         .get("lints")
         .and_then(|lints| lints.get("workspace"))
-        .and_then(Value::as_bool);
-    if inherits != Some(true) {
+        .and_then(Value::as_bool)
+        != Some(true)
+    {
         report("must inherit workspace lints (`[lints] workspace = true`)".to_owned());
     }
 
@@ -39,7 +48,7 @@ pub(crate) fn check(root: &Path, dir: &Path, violations: &mut Vec<String>) -> io
         }
         // A renamed dependency is judged by the crate it really is.
         let name = spec.get("package").and_then(Value::as_str).unwrap_or(key);
-        if crate_name != "app" && !allowed(&crate_name, name) {
+        if !allowed(&crate_name, name) {
             report(format!("`{name}` is not allowed here"));
         }
     }
@@ -47,17 +56,41 @@ pub(crate) fn check(root: &Path, dir: &Path, violations: &mut Vec<String>) -> io
 }
 
 fn allowed(crate_name: &str, dependency: &str) -> bool {
+    let internal = dependency.strip_prefix("finn-");
+    if internal == Some(NATIVE) {
+        return crate_name == NATIVE_USER;
+    }
+    if crate_name == "app" {
+        return true;
+    }
     if APP_ONLY.contains(&dependency) {
         return false;
     }
-    match dependency.strip_prefix("finn-") {
+    match internal {
         None => true,
         Some(internal) => match crate_name {
             "kernel" => internal == "lint",
-            "lint" => false,
+            "lint" | NATIVE => false,
             _ => internal == "kernel",
         },
     }
+}
+
+/// The workspace lints, minus the ban on `unsafe`.
+fn native_lints(root: &Path) -> io::Result<Table> {
+    let workspace: Table = fs::read_to_string(root.join("Cargo.toml"))?
+        .parse()
+        .map_err(io::Error::other)?;
+    let mut lints = workspace
+        .get("workspace")
+        .and_then(|workspace| workspace.get("lints"))
+        .and_then(Value::as_table)
+        .cloned()
+        .unwrap_or_default();
+    if let Some(rust) = lints.get_mut("rust").and_then(Value::as_table_mut) {
+        rust.remove("unsafe_code");
+    }
+    Ok(lints)
 }
 
 /// Every dependency in every table, including platform-specific ones.
