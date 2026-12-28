@@ -35,6 +35,8 @@ crates/
     gateway/            WebSocket server, protocol and routing
     permissions/        consent decisions and their storage
     system/             example feature: system.ping, system.info
+testing/
+  virtual-scanner/      virtual TWAIN driver for scan checks (C++/Qt, not part of FINN)
 ```
 
 Modules depend on `kernel` and never on each other. They meet only in
@@ -75,6 +77,25 @@ rustup toolchain install 1.88.0 --profile minimal -c clippy -c rustfmt \
 
 Homebrew does not put `rustup` on `PATH`; the script finds it anyway, but to run the install
 command use `$(brew --prefix rustup)/bin/rustup`.
+
+## Virtual scanner
+
+`testing/virtual-scanner` is a TWAIN driver that "scans" a fixed test page, so scanning
+can be checked without a scanner. It is a test tool and is not shipped with FINN. It
+comes from the TWAIN Working Group's
+[sample data source](https://github.com/twain/twain-samples) (commit `18352fe`, BSD
+license), trimmed and ported to macOS with Qt 6 in place of FreeImage.
+
+It needs Xcode and Qt (`brew install qt`):
+
+```sh
+./scripts/build-virtual-scanner.sh           # build into target/virtual-scanner
+./scripts/build-virtual-scanner.sh install   # also install it; asks for your password
+```
+
+Installed, it appears as "FINN Virtual Scanner" in every app that uses TWAIN. To remove
+it, delete `/Library/Image Capture/TWAIN Data Sources/FinnVirtualScanner.ds`. The
+Windows and Linux builds of the sample were not carried over.
 
 ## Software factory
 

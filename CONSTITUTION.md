@@ -101,23 +101,21 @@ end-to-end tests.
 - Tests MUST NOT open real dialogs or touch the user's data directory.
   Temporary directories and loopback sockets are fine.
 - Tests MUST NOT drive real hardware or load installed drivers. Use a fake.
-  The only exception is scan checks.
+  The only exception is scan verification, below.
 
-### Scan checks
+### Scan verification
 
-Fakes cannot show that scanning works, so `./scripts/check-scan.sh` scans with
-real drivers, with no human involved.
+Fakes cannot show that scanning works, so `./scripts/check-scan.sh` lists and
+scans through the real app, helper and TWAIN, with the virtual driver in
+`testing/virtual-scanner`. It is the one exception to the rule on drivers above.
 
-- It MUST scan through a virtual TWAIN driver that returns a known image, and
-  through the real scanner named by its setup.
-- It MUST fail, never skip, when a driver or scanner is missing or no correct
-  image comes back.
-- Scan tests MUST run only through this script, never through `cargo test`.
-- They MUST load drivers only in the helper process (section 4), and MUST NOT
-  wait for anyone to click a dialog or a driver window.
-- Anything that answers consent or hides a driver window for these tests MUST
-  NOT be reachable in a release build.
-- Installing what the checks need MUST be scripted in this repository.
+- It MUST run unattended. The test approves its own made-up site in a temporary
+  data directory; no dialog opens.
+- It MUST NOT scan from a real scanner.
+- It MUST fail, never skip, when the driver is missing or out of date or no
+  correct image comes back.
+- The scan test MUST run only through this script, never through `cargo test`.
+- Hiding the driver's window MUST NOT be possible in a release build.
 
 ## 8. Definition of done
 
@@ -131,8 +129,9 @@ cargo test
 ./scripts/check-scan.sh
 ```
 
-`check-scan.sh` does not exist yet. It is required from the change that adds it,
-for every change after that.
+`check-scan.sh` applies to any branch that has the `scanner` module. It MUST
+also pass at the end of every factory run, through the `verify-scan` skill,
+before the run is reported complete.
 
 `README.md` MUST be updated when behavior, the protocol or the layout changes.
 
