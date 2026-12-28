@@ -1,0 +1,15 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+too-many-lines-threshold = 60
+too-many-arguments-threshold = 5
+# Logging macros count toward this, so it sits a little high.
+cognitive-complexity-threshold = 20
+
+disallowed-methods = [
+    { path = "std::thread::sleep", reason = "blocks async workers; use tokio::time::sleep" },
+    { path = "std::env::set_var", reason = "not thread-safe" },
+    { path = "std::env::remove_var", reason = "not thread-safe" },
+    { path = "tokio::sync::mpsc::unbounded_channel", reason = "websites can flood it; use a bounded channel" },
+]

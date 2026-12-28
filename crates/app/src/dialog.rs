@@ -11,11 +11,11 @@ struct Question {
     answer: oneshot::Sender<bool>,
 }
 
-pub struct DialogPrompter(mpsc::Sender<Question>);
+pub(crate) struct DialogPrompter(mpsc::Sender<Question>);
 
-pub struct DialogLoop(mpsc::Receiver<Question>);
+pub(crate) struct DialogLoop(mpsc::Receiver<Question>);
 
-pub fn channel() -> (DialogPrompter, DialogLoop) {
+pub(crate) fn channel() -> (DialogPrompter, DialogLoop) {
     let (sender, receiver) = mpsc::channel(1);
     (DialogPrompter(sender), DialogLoop(receiver))
 }
@@ -37,10 +37,11 @@ impl Prompter for DialogPrompter {
 
 impl DialogLoop {
     /// Blocks the calling thread, which must be the main thread.
-    pub fn run(mut self) {
+    pub(crate) fn run(mut self) {
         while let Some(question) = self.0.blocking_recv() {
             // Closing the dialog counts as a denial.
-            let _ = question.answer.send(show(question.text));
+            // Fails only if the website stopped waiting, so nobody needs the answer.
+            question.answer.send(show(question.text)).ok();
         }
     }
 }

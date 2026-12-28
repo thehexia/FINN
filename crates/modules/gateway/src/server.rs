@@ -62,11 +62,19 @@ async fn serve(mut socket: WebSocket, origin: Origin, dispatcher: Arc<Dispatcher
         let Message::Text(text) = message else {
             continue;
         };
-        let response = dispatcher.dispatch(&origin, &text).await;
-        let json = serde_json::to_string(&response).expect("responses are always valid JSON");
+        let Some(json) = answer(&dispatcher, &origin, &text).await else {
+            break;
+        };
         if socket.send(Message::text(json)).await.is_err() {
             break;
         }
     }
     tracing::info!(%origin, "disconnected");
+}
+
+async fn answer(dispatcher: &Dispatcher, origin: &Origin, request: &str) -> Option<String> {
+    let response = dispatcher.dispatch(origin, request).await;
+    serde_json::to_string(&response)
+        .inspect_err(|error| tracing::error!(%error, "could not serialize a response"))
+        .ok()
 }

@@ -20,20 +20,39 @@ whether to allow the site.
 
 ## Structure
 
+The rules for changing this code are in [CONSTITUTION.md](CONSTITUTION.md).
+
 One binary, split into crates so the compiler enforces module boundaries.
 
 ```
 crates/
   app/                  binary: wires modules together, shows dialogs
   kernel/               shared contracts: Module, Authorizer, Origin
+  lint/                 architecture checks run on every build
   modules/
     gateway/            WebSocket server, protocol and routing
     permissions/        consent decisions and their storage
     system/             example feature: system.ping, system.info
 ```
 
-Modules depend on `kernel` and never on each other; `crates/app/tests/architecture.rs`
-fails if one does. They meet only in `crates/app/src/main.rs`.
+Modules depend on `kernel` and never on each other. They meet only in
+`crates/app/src/main.rs`.
+
+## Lint rules
+
+`cargo build` and `cargo run` fail if a rule is broken.
+
+| Rules                                                        | Defined in                                  |
+| ------------------------------------------------------------ | ------------------------------------------- |
+| Compiler and Clippy lints                                    | `Cargo.toml` (`[workspace.lints]`)          |
+| Banned functions, size and complexity limits                 | `clippy.toml`                               |
+| Module boundaries, manifests, loopback only, 400-line files  | `crates/lint`, run by `crates/kernel/build.rs` |
+| Formatting                                                   | `rustfmt.toml`, checked by the same script  |
+
+`.cargo/config.toml` makes every build run Clippy, so the `clippy` and `rustfmt`
+components must be installed. Test code is only linted by
+`cargo clippy --all-targets`. To silence a lint, use
+`#[expect(lint, reason = "...")]`; `#[allow]` is itself an error.
 
 ### Add a feature module
 

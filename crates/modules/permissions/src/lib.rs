@@ -4,8 +4,9 @@ mod store;
 
 use std::{
     collections::HashSet,
+    fmt,
     path::PathBuf,
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
 use async_trait::async_trait;
@@ -28,6 +29,12 @@ pub struct Permissions {
     prompting: tokio::sync::Mutex<()>,
 }
 
+impl fmt::Debug for Permissions {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Permissions").finish_non_exhaustive()
+    }
+}
+
 struct Decisions {
     granted: Grants,
     denied: HashSet<(String, &'static str)>,
@@ -35,6 +42,9 @@ struct Decisions {
 
 impl Permissions {
     /// Fails if `path` exists but cannot be read, rather than discarding grants.
+    ///
+    /// # Errors
+    /// If the file cannot be read or parsed.
     pub fn load(path: PathBuf, prompter: Arc<dyn Prompter>) -> anyhow::Result<Self> {
         let store = Store::new(path);
         let granted = store.load()?;
@@ -50,7 +60,10 @@ impl Permissions {
     }
 
     fn decisions(&self) -> MutexGuard<'_, Decisions> {
-        self.decisions.lock().expect("permissions lock poisoned")
+        // Each update is a single insert, so the data stays consistent after a panic.
+        self.decisions
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     fn existing_decision(&self, origin: &Origin, capability: Capability) -> Option<bool> {

@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, fmt, sync::Arc};
 
 use finn_kernel::{Authorizer, CallError, Module, Origin};
 
@@ -8,6 +8,14 @@ use crate::protocol::{Request, Response};
 pub struct Dispatcher {
     modules: HashMap<&'static str, Arc<dyn Module>>,
     authorizer: Arc<dyn Authorizer>,
+}
+
+impl fmt::Debug for Dispatcher {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Dispatcher")
+            .field("modules", &self.modules.keys())
+            .finish_non_exhaustive()
+    }
 }
 
 impl Dispatcher {

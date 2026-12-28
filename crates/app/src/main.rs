@@ -13,6 +13,9 @@ use tracing_subscriber::EnvFilter;
 
 const DEFAULT_PORT: u16 = 7346;
 
+// Returning cannot end the process while a dialog blocks the main thread, hence `exit`.
+// Clippy permits it in `main`, except when compiling the test harness.
+#[cfg_attr(test, expect(clippy::exit, reason = "see above"))]
 fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -38,7 +41,7 @@ fn main() {
     dialogs.run();
     // The channel closes once the server stops. Its thread exits the process,
     // so joining only returns if it panicked.
-    let _ = server.join();
+    server.join().ok();
     std::process::exit(1);
 }
 

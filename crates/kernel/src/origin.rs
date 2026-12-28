@@ -16,6 +16,9 @@ pub struct InvalidOrigin;
 
 impl Origin {
     /// Parses the value of an HTTP `Origin` header.
+    ///
+    /// # Errors
+    /// If the header is not a canonical, trustworthy origin.
     pub fn parse(header: &str) -> Result<Self, InvalidOrigin> {
         let url = Url::parse(header).map_err(|_| InvalidOrigin)?;
         let trusted = match url.scheme() {

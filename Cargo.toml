@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/app", "crates/kernel", "crates/modules/*"]
+members = ["crates/app", "crates/kernel", "crates/lint", "crates/modules/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -9,6 +9,7 @@ rust-version = "1.88"
 publish = false
 
 [workspace.dependencies]
+finn-lint = { path = "crates/lint" }
 finn-kernel = { path = "crates/kernel" }
 finn-gateway = { path = "crates/modules/gateway" }
 finn-permissions = { path = "crates/modules/permissions" }
@@ -26,9 +27,68 @@ tempfile = "3"
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync"] }
 tokio-tungstenite = "0.30"
+toml = "0.9"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 url = "2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+unfulfilled_lint_expectations = "deny"
+unused = { level = "deny", priority = -1 }
+rust_2018_idioms = { level = "deny", priority = -1 }
+nonstandard_style = { level = "deny", priority = -1 }
+missing_debug_implementations = "deny"
+unreachable_pub = "deny"
+unused_qualifications = "deny"
+unused_lifetimes = "deny"
+elided_lifetimes_in_paths = "deny"
+trivial_casts = "deny"
+trivial_numeric_casts = "deny"
+let_underscore_drop = "deny"
+redundant_lifetimes = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+# Noise for an application: nothing here is a published library.
+must_use_candidate = "allow"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+indexing_slicing = "deny"
+string_slice = "deny"
+panic_in_result_fn = "deny"
+get_unwrap = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+exit = "deny"
+mem_forget = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+await_holding_lock = "deny"
+await_holding_refcell_ref = "deny"
+let_underscore_must_use = "deny"
+let_underscore_future = "deny"
+as_conversions = "deny"
+cognitive_complexity = "deny"
+wildcard_enum_match_arm = "deny"
+rest_pat_in_fully_bound_structs = "deny"
+str_to_string = "deny"
+implicit_clone = "deny"
+redundant_clone = "deny"
+rc_buffer = "deny"
+rc_mutex = "deny"
+verbose_file_reads = "deny"
+fn_params_excessive_bools = "deny"
+empty_drop = "deny"
+empty_structs_with_brackets = "deny"
+if_then_some_else_none = "deny"
+format_push_string = "deny"
+lossy_float_literal = "deny"
+self_named_module_files = "deny"
+undocumented_unsafe_blocks = "deny"

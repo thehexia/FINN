@@ -1,0 +1,4 @@
+# Every build of a workspace crate goes through Clippy, so `cargo build` and
+# `cargo run` enforce the lints in Cargo.toml.
+[build]
+rustc-workspace-wrapper = "clippy-driver"

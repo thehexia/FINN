@@ -1,5 +1,11 @@
 //! Drives the gateway over a real socket with stand-in modules.
 
+#![expect(
+    clippy::unwrap_used,
+    clippy::panic,
+    reason = "a failed step should fail the test"
+)]
+
 use std::{net::SocketAddr, sync::Arc};
 
 use async_trait::async_trait;
