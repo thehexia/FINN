@@ -109,6 +109,15 @@ Error codes: `invalid_request`, `unknown_method`, `invalid_params`, `permission_
 
 - Consent is per site and per module, asked on the first call. Sites can connect
   without consent, but no module code runs until the user allows it.
+- On macOS and Windows the dialog defaults to "Don't Allow", so pressing Return
+  denies. Only clicking "Allow" grants access; closing the dialog is a denial.
+  Linux still shows a Yes/No dialog. On Windows the custom buttons need Common
+  Controls v6, which `crates/app/build.rs` enables by embedding an application
+  manifest in `finn.exe`. The tests cannot open a real dialog, so after
+  changing the dialog or updating `rfd`, check it by hand on Windows: run the
+  example (`examples/`) and, with a fresh `permissions.json`, confirm that
+  pressing Return, pressing Escape and clicking the close box each deny, and
+  that only clicking "Allow" grants access.
 - Approvals are saved. Denials last until FINN restarts. To revoke an approval,
   quit FINN and edit or delete `permissions.json`.
 - Only `https` sites and `http` on localhost can connect.

@@ -22,6 +22,14 @@ tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
+# Custom button labels in the consent dialog need the Common Controls v6
+# TaskDialog on Windows.
+[target.'cfg(windows)'.dependencies]
+rfd = { workspace = true, features = ["common-controls-v6"] }
+
+[build-dependencies]
+embed-manifest.workspace = true
+
 [dev-dependencies]
 futures-util.workspace = true
 serde_json.workspace = true
