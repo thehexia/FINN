@@ -336,8 +336,12 @@ dependencies = [
  "finn-kernel",
  "finn-permissions",
  "finn-system",
+ "futures-util",
  "rfd",
+ "serde_json",
+ "tempfile",
  "tokio",
+ "tokio-tungstenite 0.30.0",
  "tracing",
  "tracing-subscriber",
 ]
