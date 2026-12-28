@@ -34,6 +34,7 @@ crates/
   modules/
     gateway/            WebSocket server, protocol and routing
     permissions/        consent decisions and their storage
+    scanner/            TWAIN scanning and its helper process, finn-scanner-helper
     system/             example feature: system.ping, system.info
 ```
 
@@ -48,6 +49,44 @@ the `scanner` module may depend on it, and loading drivers must happen in a help
 process. Its tests check the struct layouts against twain.h (Windows) and Apple's
 `TWAIN.h` (macOS) at compile time, so `./scripts/check-windows.sh` verifies the Windows
 layouts too; they never load TWAIN or a driver.
+
+### Scanner helper
+
+TWAIN drivers can crash or hang, so FINN never loads them itself. The `scanner` crate
+builds a second binary, `finn-scanner-helper`, that handles one request per process on
+its main thread: it reads one JSON request from stdin, writes exactly one JSON line to
+stdout and exits with code 0, whether the request succeeded or not. Logs go to stderr.
+
+```text
+{"op":"list"}                      -> {"sources":["Scanner A","Scanner B"]}
+{"op":"scan","source":"Scanner A"} -> {"image":{"png":"<base64>","width":850,"height":1100}}
+anything that fails                -> {"error":"<code>"}
+```
+
+`list` returns the product names of the installed sources, without duplicates; no
+sources is an empty list. `scan` takes a name exactly as `list` returned it, opens the
+driver's own scan window every time and returns the first page as a PNG. Black and
+white, 8 and 16-bit gray, and 24 and 48-bit RGB images are converted; other formats are
+refused. The helper waits as long as the scan window is open; the caller decides when to
+give up and stop it.
+
+Error codes form a closed set and never carry driver text, OS errors or paths:
+`not_supported` (no TWAIN on this platform, always the answer on Linux, or a malformed
+request), `twain_missing`, `no_sources`, `unknown_source`, `cancelled`, `ui_refused`
+(the driver would not show its window; FINN never scans without it),
+`unsupported_image` and `driver_error`.
+
+Build the helper for each platform and bitness:
+
+```sh
+cargo build --release --bin finn-scanner-helper                                  # macOS (64-bit)
+cargo build --release --bin finn-scanner-helper --target x86_64-pc-windows-msvc  # Windows 64-bit
+cargo build --release --bin finn-scanner-helper --target i686-pc-windows-msvc    # Windows 32-bit
+```
+
+A 32-bit helper reaches 32-bit Windows drivers and a 64-bit helper reaches 64-bit ones.
+To try a helper by hand (this loads the installed drivers):
+`echo '{"op":"list"}' | target/release/finn-scanner-helper`.
 
 ## Lint rules
 

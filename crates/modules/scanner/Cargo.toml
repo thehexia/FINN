@@ -1,0 +1,24 @@
+[package]
+name = "finn-scanner"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# The only process that loads TWAIN and its drivers (CONSTITUTION.md section 4).
+[[bin]]
+name = "finn-scanner-helper"
+path = "src/main.rs"
+
+[dependencies]
+base64.workspace = true
+finn-kernel.workspace = true
+finn-twain-sys.workspace = true
+png.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
