@@ -64,9 +64,27 @@ Any website can try to reach FINN, so treat all of its input as hostile.
 
 ## 6. Testing
 
+Tests MUST form a pyramid: mostly unit tests, fewer integration tests, fewest
+end-to-end tests.
+
+| Level       | Covers                                  | Lives in                       |
+| ----------- | --------------------------------------- | ------------------------------ |
+| Unit        | Logic inside one crate, no network      | `#[cfg(test)]` under `src/`    |
+| Integration | One crate through its public interface  | that crate's `tests/`          |
+| End-to-end  | The assembled app, as a website uses it | `crates/app/tests/`            |
+
+- Across the workspace, unit tests MUST outnumber integration tests, and
+  integration tests MUST outnumber end-to-end tests.
+- A behavior MUST be tested at the lowest level that can show it. A higher-level
+  test is only for what the lower levels cannot show, such as wiring or the wire
+  protocol.
+- End-to-end tests SHOULD cover only critical journeys, such as a site being
+  allowed or denied.
+- Higher-level tests SHOULD NOT repeat cases that unit tests already cover.
 - New behavior and bug fixes MUST come with tests.
 - Module tests MUST replace other modules with fakes of the kernel traits.
 - Tests MUST NOT open real dialogs or touch the user's data directory.
+  Temporary directories and loopback sockets are fine.
 
 ## 7. Definition of done
 
