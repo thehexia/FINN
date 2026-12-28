@@ -13,13 +13,10 @@ if [ ! -d "$driver" ]; then
 fi
 
 # An out-of-date driver would test old code.
-if [ -x scripts/build-virtual-scanner.sh ]; then
-    ./scripts/build-virtual-scanner.sh
-    built="target/virtual-scanner/FinnVirtualScanner.ds/Contents/MacOS/FinnVirtualScanner"
-    if ! cmp -s "$built" "$driver/Contents/MacOS/FinnVirtualScanner"; then
-        echo "the installed driver is out of date: ./scripts/build-virtual-scanner.sh install" >&2
-        exit 1
-    fi
+installed=$(cat "$driver/Contents/Resources/source.sha256" 2>/dev/null || true)
+if [ "$installed" != "$(./scripts/virtual-scanner-fingerprint.sh)" ]; then
+    echo "the installed driver is out of date: ./scripts/build-virtual-scanner.sh install" >&2
+    exit 1
 fi
 
 cargo build --bin finn-scanner-helper

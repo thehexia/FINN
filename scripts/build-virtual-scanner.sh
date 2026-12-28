@@ -25,6 +25,8 @@ mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 cp libFinnVirtualScanner.dylib "$bundle/Contents/MacOS/FinnVirtualScanner"
 cp "$root/testing/virtual-scanner/Info.plist" "$bundle/Contents/"
 cp "$root/testing/virtual-scanner/resources/TWAIN_logo.png" "$bundle/Contents/Resources/"
+# check-scan.sh compares this with the sources to spot an out-of-date install.
+"$root/scripts/virtual-scanner-fingerprint.sh" > "$bundle/Contents/Resources/source.sha256"
 codesign --force --sign - "$bundle"
 echo "built $bundle"
 
