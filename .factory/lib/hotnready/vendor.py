@@ -4,6 +4,8 @@ import shutil
 from pathlib import Path
 
 FOLDER = ".factory"
+SKILLS = ".claude/skills"
+PROTECTED = [FOLDER, f"{SKILLS}/hotnready-*"]  # what builders may not change
 
 LAUNCHER = '''#!/usr/bin/env python3
 """Runs the copy of hotnready committed with this repository."""
@@ -34,9 +36,10 @@ def vendor(repo: Path) -> Path:
         raise ValueError(f"{repo / FOLDER} exists and isn't a copy of the factory")
     if package.exists():
         shutil.rmtree(package)
-    package.mkdir(parents=True)
-    for file in source.glob("*.py"):
-        shutil.copyfile(file, package / file.name)
+    shutil.copytree(source, package, ignore=shutil.ignore_patterns("__pycache__", ".*"))
+    for skill in (source / "skills").iterdir():
+        if skill.is_dir():
+            shutil.copytree(skill, repo / SKILLS / skill.name, dirs_exist_ok=True)
     launcher.write_text(LAUNCHER)
     launcher.chmod(0o755)
     return launcher

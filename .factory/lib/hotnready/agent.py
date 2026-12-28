@@ -117,6 +117,7 @@ def call_claude(prompt: str, *, cwd: Path, log: Path, model: str, budget: float,
     if schema:
         argv += ["--json-schema", json.dumps(schema)]
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
+    env["HOTNREADY_ACTIVE"] = "1"  # the CLI refuses to start a factory inside a session
 
     spent = 0.0
     error = "unknown error"

@@ -136,14 +136,15 @@ def review(proposal, task, diff, checks, decisions):
     )
 
 
-def audit(proposal, done, assumptions):
+def audit(proposal, done, assumptions, checks):
     return (
         "Every planned task is finished and the checks pass. Work out whether the repository now "
         "delivers the whole proposal. Go through the proposal requirement by requirement and "
         "find the code that delivers each one. Don't take the task list as proof.\n\n"
         + section("proposal", proposal)
         + section("assumptions_the_owner_approved", bullets(assumptions))
-        + section("finished_tasks", bullets(done)) +
+        + section("finished_tasks", bullets(done))
+        + section("checks_the_factory_just_ran_and_that_passed", bullets(checks)) +
         "In `requirements`, list every requirement in the proposal, whether it is delivered, and "
         "the file and line that proves it. "
         "List a gap for each requirement that is missing, incomplete, broken, not connected up "
@@ -151,7 +152,7 @@ def audit(proposal, done, assumptions):
         "and the files they point to). Each gap becomes a task for an agent that can't see your other "
         "notes, so make it self-contained. Don't list polish or anything the proposal doesn't "
         "ask for. An empty list means the proposal is fully delivered. Put what was delivered, "
-        "and how to try it, in `summary`.\n"
+        "and how to try it, in `summary`. The checks above did run, so don't say they weren't.\n"
     )
 
 

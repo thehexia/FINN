@@ -11,7 +11,7 @@ from pathlib import Path
 from . import prompts
 from .agent import Stop, call_claude, run_checks
 from .journal import Journal, mark
-from .vendor import FOLDER
+from .vendor import PROTECTED
 
 MAX_DIFF = 200_000
 
@@ -218,10 +218,10 @@ class Factory:
             return "Checks failed:\n" + failures
         git(self.tree, "add", "-A")
         changed = git(self.tree, "diff", "--cached", "--name-only", task["base"], "--",
-                      FOLDER).stdout
+                      *PROTECTED).stdout
         if changed:  # a loop that can edit its own judge has no judge
-            return (f"{FOLDER}/ holds the factory running this task and must not change. "
-                    f"Restore these files from commit {task['base']}:\n{changed}")
+            return ("These files belong to the factory running this task and must not change. "
+                    f"Restore them from commit {task['base']}:\n{changed}")
         diff = git(self.tree, "diff", "--cached", task["base"]).stdout
         if len(diff) > MAX_DIFF:
             stat = git(self.tree, "diff", "--cached", "--stat", task["base"]).stdout[-20_000:]
@@ -284,8 +284,8 @@ class Factory:
                      "criteria": ["Every project check passes, fixed at the root cause"]}]
         else:
             report = self.claude("audit", prompts.audit(
-                self.proposal, [t["title"] for t in s["tasks"]], s["plan"]["assumptions"]),
-                schema=prompts.AUDIT_SCHEMA).data
+                self.proposal, [t["title"] for t in s["tasks"]], s["plan"]["assumptions"],
+                checks), schema=prompts.AUDIT_SCHEMA).data
             s["summary"], gaps = report["summary"], report["gaps"]
             if not gaps:  # nor can an auditor finish with a requirement it marked undelivered
                 gaps = [{"title": f"Deliver: {r['requirement'][:60]}",

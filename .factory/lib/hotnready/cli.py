@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from .agent import Stop
 from .factory import Factory, git, home, say
 from .journal import activity, render
 from .prompts import bullets
-from .vendor import FOLDER, vendor
+from .vendor import FOLDER, SKILLS, vendor
 
 
 def show_plan(plan):
@@ -48,10 +49,16 @@ def auto_approve(plan):
     return "yes"
 
 
-def drive(factory, yes):
+def revise_then_ask(change):
+    changes = [change]
+    return lambda plan: changes.pop() if changes else ask(plan)
+
+
+def drive(factory, yes, revise=""):
     s = factory.state
     say(f"Run {s['id']}\n  worktree {factory.tree}\n  logs     {factory.dir / 'logs'}")
-    status = factory.run(auto_approve if yes else ask)
+    status = factory.run(
+        revise_then_ask(revise) if revise else auto_approve if yes else ask)
     if status == "active":
         return 1
     say(f"\n{status.upper()}: ${s['cost']:.2f} spent, "
@@ -129,7 +136,9 @@ def main(argv=None):
     c.add_argument("--hint", default="", help="advice for the task it is stuck on")
     c.add_argument("--drop-check", metavar="TEXT",
                    help="remove the checks containing TEXT, for when a check itself is wrong")
-    c.add_argument("--yes", action="store_true")
+    c.add_argument("--revise", default="", metavar="TEXT",
+                   help="change the plan, then show it again for approval")
+    c.add_argument("--yes", action="store_true", help="approve the plan as last shown")
 
     sub.add_parser("list", help="show all runs")
 
@@ -146,6 +155,8 @@ def main(argv=None):
     a = p.parse_args(argv)
 
     try:
+        if a.command in ("run", "resume") and os.environ.get("HOTNREADY_ACTIVE"):
+            raise Stop("invalid", "a factory session can't start or resume a factory run")
         if a.command == "list":
             for path in sorted(home().glob("*/state.json"), key=lambda f: f.stat().st_mtime):
                 s = json.loads(path.read_text())
@@ -162,21 +173,23 @@ def main(argv=None):
                 vendor(repo)
             except ValueError as e:
                 raise Stop("invalid", str(e))
-            say(f"Copied to {repo / FOLDER}\n\nCommit it:  git -C {repo} add {FOLDER} && "
+            say(f"Copied to {repo / FOLDER}\n\nCommit it:  git -C {repo} add {FOLDER} {SKILLS} && "
                 f"git -C {repo} commit -m \"Add the software factory\"\n"
-                f"Use it:     {FOLDER}/hotnready run proposal.md")
+                f"Use it:     /hotnready-run in Claude Code, or {FOLDER}/hotnready run proposal.md")
             return 0
         if a.command == "log":
             show_log(find_run(a.run), a)
             return 0
         if a.command == "resume":
             factory = find_run(a.run)
+            if a.revise and (a.yes or factory.state["approved"]):
+                raise Stop("invalid", "--revise is for a plan that isn't approved yet")
             if a.budget:
                 factory.state["config"]["budget"] = a.budget
             if a.drop_check:
                 factory.drop_check(a.drop_check)
             factory.unstick(a.hint)
-            return drive(factory, a.yes)
+            return drive(factory, a.yes, a.revise)
 
         repo = a.repo.resolve()
         if not a.proposal.is_file():

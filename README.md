@@ -63,21 +63,20 @@ components must be installed. Test code is only linted by
 
 ## Software factory
 
-`.factory/hotnready` takes a written proposal and loops over building, checking and reviewing
-until it is done. It needs Python 3.11+ and a signed-in Claude Code.
+The factory takes a written proposal and loops over building, checking and reviewing until it is
+done. It needs Python 3.11+ and a signed-in Claude Code. In Claude Code, use:
 
-```sh
-.factory/hotnready run proposal.md \
-  --check "cargo fmt --check" \
-  --check "cargo clippy --all-targets -- -D warnings" \
-  --check "cargo test"
-.factory/hotnready log <run>       # what it decided and why
-.factory/hotnready resume <run>    # carry on after a stop
-```
+| Skill                           | Purpose                                                   |
+| ------------------------------- | --------------------------------------------------------- |
+| `/hotnready-run <file or idea>` | Plan the work, ask you to approve the plan, then build it |
+| `/hotnready-status`             | Show progress, and what was decided and why               |
+| `/hotnready-resume`             | Approve, unstick or continue a run                        |
+
+They call `.factory/hotnready`, which also works on its own (see `--help`).
 
 It starts from the last commit and works on its own `factory/<run>` branch, which you review and
-merge. It is not a sandbox: it runs commands as you. Do not edit `.factory/` by hand; it is a
-copy of the hotnready project.
+merge. It is not a sandbox: it runs commands as you. Do not edit `.factory/` or the
+`hotnready-*` skills by hand; they are copies from the hotnready project.
 
 ## Protocol
 
