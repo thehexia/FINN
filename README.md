@@ -25,6 +25,7 @@ The rules for changing this code are in [CONSTITUTION.md](CONSTITUTION.md).
 One binary, split into crates so the compiler enforces module boundaries.
 
 ```
+.factory/               software factory: builds a proposal unattended
 crates/
   app/                  binary: wires modules together, shows dialogs
   kernel/               shared contracts: Module, Authorizer, Origin
@@ -59,6 +60,24 @@ components must be installed. Test code is only linted by
 1. Copy `crates/modules/system`, rename the package, and implement `Module`.
 2. Add it to `[workspace.dependencies]` and to `crates/app/Cargo.toml`.
 3. Register it in `crates/app/src/main.rs`.
+
+## Software factory
+
+`.factory/hotnready` takes a written proposal and loops over building, checking and reviewing
+until it is done. It needs Python 3.11+ and a signed-in Claude Code.
+
+```sh
+.factory/hotnready run proposal.md \
+  --check "cargo fmt --check" \
+  --check "cargo clippy --all-targets -- -D warnings" \
+  --check "cargo test"
+.factory/hotnready log <run>       # what it decided and why
+.factory/hotnready resume <run>    # carry on after a stop
+```
+
+It starts from the last commit and works on its own `factory/<run>` branch, which you review and
+merge. It is not a sandbox: it runs commands as you. Do not edit `.factory/` by hand; it is a
+copy of the hotnready project.
 
 ## Protocol
 
