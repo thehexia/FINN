@@ -101,6 +101,23 @@ end-to-end tests.
 - Tests MUST NOT open real dialogs or touch the user's data directory.
   Temporary directories and loopback sockets are fine.
 - Tests MUST NOT drive real hardware or load installed drivers. Use a fake.
+  The only exception is scan checks.
+
+### Scan checks
+
+Fakes cannot show that scanning works, so `./scripts/check-scan.sh` scans with
+real drivers, with no human involved.
+
+- It MUST scan through a virtual TWAIN driver that returns a known image, and
+  through the real scanner named by its setup.
+- It MUST fail, never skip, when a driver or scanner is missing or no correct
+  image comes back.
+- Scan tests MUST run only through this script, never through `cargo test`.
+- They MUST load drivers only in the helper process (section 4), and MUST NOT
+  wait for anyone to click a dialog or a driver window.
+- Anything that answers consent or hides a driver window for these tests MUST
+  NOT be reachable in a release build.
+- Installing what the checks need MUST be scripted in this repository.
 
 ## 8. Definition of done
 
@@ -111,7 +128,11 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 ./scripts/check-windows.sh
+./scripts/check-scan.sh
 ```
+
+`check-scan.sh` does not exist yet. It is required from the change that adds it,
+for every change after that.
 
 `README.md` MUST be updated when behavior, the protocol or the layout changes.
 
